@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PapaFit 15</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        /* Base Reset & Variables */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background-color: #0f172a; 
+            color: #f8fafc; 
+            padding: 16px; 
+            padding-bottom: 40px;
+            user-select: none;
+        }
+        
+        /* Typography */
+        h1 { font-size: 1.8rem; font-weight: 800; color: #10b981; text-align: center; margin-top: 4px; }
+        .subtitle { font-size: 0.85rem; color: #94a3b8; text-align: center; margin-bottom: 16px; }
+        h2 { font-size: 1.2rem; font-weight: 700; color: #38bdf8; margin-bottom: 10px; }
+        
+        /* Layout & Cards */
+        .card { 
+            background-color: #1e293b; 
+            border-radius: 12px; 
+            padding: 16px; 
+            margin-bottom: 14px; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); 
+        }
+        .warmup-box { border-left: 4px solid #f59e0b; background-color: #1e293b; }
+        .warmup-title { color: #f59e0b; font-weight: bold; font-size: 1rem; margin-bottom: 4px; }
+        .warmup-list { list-style: none; font-size: 0.9rem; color: #cbd5e1; line-height: 1.4; }
+        
+        /* Timer Layout */
+        .timer-container { text-align: center; padding: 10px 0 15px 0; }
+        .timer-display { font-size: 4.5rem; font-weight: 700; font-family: monospace; color: #10b981; margin-bottom: 10px; letter-spacing: -2px; }
+        
+        /* Buttons */
+        .btn-group { display: flex; gap: 8px; justify-content: center; width: 100%; }
+        button { 
+            font-size: 1rem; 
+            font-weight: 600; 
+            padding: 12px 20px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: background-color 0.1s;
+            -webkit-tap-highlight-color: transparent; 
+        }
+        .btn-primary { background-color: #10b981; color: #0f172a; flex: 2; }
+        .btn-primary:active { background-color: #059669; }
+        .btn-secondary { background-color: #334155; color: #f8fafc; flex: 1; }
+        .btn-secondary:active { background-color: #475569; }
+        .btn-danger { background-color: #ef4444; color: white; padding: 6px 12px; font-size: 0.85rem; border-radius: 4px; }
+        
+        /* Tabs */
+        .tab-container { display: flex; background-color: #334155; border-radius: 8px; padding: 4px; margin-bottom: 14px; }
+        .tab { flex: 1; text-align: center; padding: 10px; font-weight: 600; border-radius: 6px; cursor: pointer; font-size: 0.95rem; color: #94a3b8; }
+        .tab.active { background-color: #10b981; color: #0f172a; font-weight: 700; }
+        
+        /* Exercise List */
+        .exercise-item { border-bottom: 1px solid #334155; padding: 12px 0; }
+        .exercise-item:last-child { border-bottom: none; }
+        .ex-header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 4px; font-size: 1rem; }
+        .ex-desc { font-size: 0.8rem; color: #94a3b8; line-height: 1.4; }
+        
+        /* Flex Utils */
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .input-group { display: flex; align-items: center; gap: 6px; }
+        
+        /* Inputs */
+        input[type="number"] {
+            background-color: #0f172a;
+            border: 1px solid #475569;
+            color: #38bdf8;
+            padding: 4px 6px;
+            border-radius: 6px;
+            width: 60px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        /* Log history */
+        .history-list { max-height: 150px; overflow-y: auto; font-size: 0.85rem; color: #cbd5e1; }
+        .history-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #334155; }
+        .history-item:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+    <h1>PapaFit 15</h1>
+    <div class="subtitle">Effizientes Papa-Training für jeden Tag</div>
+
+    <!-- Warmup Alert -->
+    <div class="card warmup-box">
+        <div class="warmup-title">⚡ Vorab-Schulterprogramm (2 Min)</div>
+        <ul class="warmup-list">
+            <li>• <strong>Kettlebell Halos:</strong> 5x links, 5x rechts (6 kg / 10 kg)</li>
+            <li>• <strong>Aktives Hängen:</strong> 20–30 Sek an der Klimmzugstange</li>
+        </ul>
+    </div>
+
+    <!-- Timer Section -->
+    <div class="card timer-container">
+        <div class="timer-display" id="timeDisplay">15:00</div>
+        <div class="btn-group">
+            <button class="btn-primary" id="startBtn" onclick="toggleTimer()">Start</button>
+            <button class="btn-secondary" onclick="resetTimer()">Reset</button>
+        </div>
+    </div>
+
+    <!-- Workout Switcher -->
+    <div class="tab-container">
+        <div class="tab active" id="tabA" onclick="switchDay('A')">Tag A: Rumpf & Beine</div>
+        <div class="tab" id="tabB" onclick="switchDay('B')">Tag B: Oberkörper</div>
+    </div>
+
+    <!-- Exercises Container -->
+    <div class="card">
+        <h2 id="workoutTitle">Tag A: Unterkörper & Rumpf</h2>
+        <div id="exerciseList">
+            <!-- Dynamic Content -->
+        </div>
+    </div>
+
+    <!-- Tracking History & PRs -->
+    <div class="card">
+        <div class="flex-between" style="margin-bottom: 8px;">
+            <h2>Dein Trainings-Log</h2>
+            <button class="btn-primary" style="padding: 4px 10px; font-size: 0.8rem; width: auto;" onclick="logCurrentWorkout()">Training loggen</button>
+        </div>
+        <div class="history-list" id="historyLog">
+            <div style="color: #64748b; text-align: center; padding: 10px 0;">Noch keine Trainings aufgezeichnet.</div>
+        </div>
+        <div style="text-align: right; margin-top: 8px;">
+            <button class="btn-danger" onclick="clearLogs()">Log leeren</button>
+        </div>
+    </div>
+
+    <script>
+        // App State
+        let currentDay = 'A';
+        let timeLeft = 900; // 15 mins in seconds
+        let timerInterval = null;
+        
+        // Initial Exercise Weights (fallback to localStorage if available)
+        let weights = JSON.parse(localStorage.getItem('papaFitWeights')) || {
+            gobletSquat: 10,
+            swings: 10,
+            rowing: 10
+        };
+
+        let trainingHistory = JSON.parse(localStorage.getItem('papaFitHistory')) || [];
+
+        const exercisesData = {
+            A: [
+                { id: 'gobletSquat', name: '1. Goblet Squat', desc: '3 Sätze à 10 Wdh. Aufrechter Oberkörper, Kettlebell vor der Brust halten.', selectable: true },
+                { id: 'swings', name: '2. Kettlebell Swings', desc: '4-5 Sätze à 15 Wdh. Explosive Hüftstreckung, Arme bleiben locker.', selectable: true },
+                { id: 'plank', name: '3. Plank (Unterarmstütz)', desc: '3 Sätze à maximale Haltezeit. Bauch und Po fest anspannen.', selectable: false }
+            ],
+            B: [
+                { id: 'pullup', name: '1. Cluster-Klimmzug', desc: '3-5 Sätze à 1 saubere Wdh. Ggf. gefolgt von langsamen Negativ-Wdh.', selectable: false },
+                { id: 'rowing', name: '2. Einarmiges Rudern', desc: '3 Sätze à 10 Wdh pro Seite. Ellbogen eng am Körper nach hinten führen.', selectable: true },
+                { id: 'pushup', name: '3. Erhöhte Liegestütze', desc: '3 Sätze à 8-12 Wdh. Hände auf Sofa/Tisch. Auf rechte Schulter achten!', selectable: false }
+            ]
+        };
+
+        function saveWeights() {
+            localStorage.setItem('papaFitWeights', JSON.stringify(weights));
+        }
+
+        function updateWeight(exerciseId, val) {
+            weights[exerciseId] = parseInt(val) || 0;
+            saveWeights();
+        }
+
+        function renderExercises() {
+            const container = document.getElementById('exerciseList');
+            document.getElementById('workoutTitle').innerText = currentDay === 'A' ? 'Tag A: Unterkörper & Rumpf' : 'Tag B: Oberkörper';
+            
+            let html = '';
+            exercisesData[currentDay].forEach(ex => {
+                html += `<div class="exercise-item">
+                    <div class="ex-header">
+                        <span>${ex.name}</span>
+                        ${ex.selectable ? `
+                            <div class="input-group">
+                                <input type="number" value="${weights[ex.id]}" min="0" onchange="updateWeight('${ex.id}', this.value)">
+                                <span style="font-size:0.85rem; color:#38bdf8;">kg</span>
+                            </div>
+                        ` : '<span class="weight-badge" style="color:#a855f7; background-color:#2e1065;">Body</span>'}
+                    </div>
+                    <div class="ex-desc">${ex.desc}</div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function switchDay(day) {
+            currentDay = day;
+            document.getElementById('tabA').classList.toggle('active', day === 'A');
+            document.getElementById('tabB').classList.toggle('active', day === 'B');
+            renderExercises();
+        }
+
+        // Timer Logic
+        function updateTimerDisplay() {
+            let min = Math.floor(timeLeft / 60);
+            let sec = timeLeft % 60;
+            document.getElementById('timeDisplay').innerText = `${min}:${sec < 10 ? '0' : ''}${sec}`;
+        }
+
+        function toggleTimer() {
+            const startBtn = document.getElementById('startBtn');
+            if (timerInterval) {
+                // Pause
+                clearInterval(timerInterval);
+                timerInterval = null;
+                startBtn.innerText = 'Start';
+                startBtn.style.backgroundColor = '#10b981';
+            } else {
+                // Start
+                startBtn.innerText = 'Pause';
+                startBtn.style.backgroundColor = '#f59e0b';
+                timerInterval = setInterval(() => {
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        startBtn.innerText = 'Start';
+                        startBtn.style.backgroundColor = '#10b981';
+                        playAlarm();
+                        alert('Hervorragend! Die 15 Minuten sind um. Zeit fürs Baby!');
+                        return;
+                    }
+                    timeLeft--;
+                    updateTimerDisplay();
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timeLeft = 900;
+            updateTimerDisplay();
+            const startBtn = document.getElementById('startBtn');
+            startBtn.innerText = 'Start';
+            startBtn.style.backgroundColor = '#10b981';
+        }
+
+        // Audio Alert via Web Audio API (No files needed)
+        function playAlarm() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                for (let i = 0; i < 3; i++) {
+                    setTimeout(() => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(880, ctx.currentTime);
+                        gain.gain.setValueAtTime(0.5, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+                        osc.start(ctx.currentTime);
+                        osc.stop(ctx.currentTime + 0.6);
+                    }, i * 700);
+                }
+            } catch(e) { console.log(e); }
+        }
+
+        // History Log Logic
+        function renderHistory() {
+            const container = document.getElementById('historyLog');
+            if (trainingHistory.length === 0) {
+                container.innerHTML = '<div style="color: #64748b; text-align: center; padding: 10px 0;">Noch keine Trainings aufgezeichnet.</div>';
+                return;
+            }
+            let html = '';
+            trainingHistory.slice().reverse().forEach(log => {
+                html += `<div class="history-item">
+                    <strong>${log.date}</strong>
+                    <span>${log.type}</span>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function logCurrentWorkout() {
+            const today = new Date();
+            const dateStr = `${today.getDate().toString().padStart(2, '0')}.${(today.getMonth() + 1).toString().padStart(2, '0')}.${today.getFullYear().toString().substring(2)}`;
+            const workoutName = currentDay === 'A' ? 'Tag A (Beine/Rumpf)' : 'Tag B (Oberkörper)';
+            
+            trainingHistory.push({ date: dateStr, type: workoutName });
+            if (trainingHistory.length > 20) trainingHistory.shift(); // Limit to last 20
+            localStorage.setItem('papaFitHistory', JSON.stringify(trainingHistory));
+            renderHistory();
+        }
+
+        function clearLogs() {
+            if (confirm('Möchtest du das gesamte Trainings-Log wirklich löschen?')) {
+                trainingHistory = [];
+                localStorage.removeItem('papaFitHistory');
+                renderHistory();
+            }
+        }
+
+        // Service Worker Registration for PWA capability
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registriert.', reg.scope))
+                    .catch(err => console.log('Service Worker Registrierung fehlgeschlagen:', err));
+            });
+        }
+
+        // Init App
+        renderExercises();
+        renderHistory();
+    </script>
+</body>
+</html>
