@@ -41,6 +41,9 @@
         .timer-container { text-align: center; padding: 10px 0 15px 0; }
         .timer-display { font-size: 4.5rem; font-weight: 700; font-family: monospace; color: #10b981; margin-bottom: 10px; letter-spacing: -2px; }
         
+        /* Rest Timer Layout */
+        .rest-timer-box { background-color: #0f172a; border-radius: 8px; padding: 12px; margin-top: 12px; border: 1px solid #334155; }
+        
         /* Buttons */
         .btn-group { display: flex; gap: 8px; justify-content: center; width: 100%; }
         button { 
@@ -58,6 +61,7 @@
         .btn-secondary { background-color: #334155; color: #f8fafc; flex: 1; }
         .btn-secondary:active { background-color: #475569; }
         .btn-danger { background-color: #ef4444; color: white; padding: 6px 12px; font-size: 0.85rem; border-radius: 4px; }
+        .btn-rest { background-color: #3b82f6; color: white; width: 100%; margin-top: 8px; }
         
         /* Tabs */
         .tab-container { display: flex; background-color: #334155; border-radius: 8px; padding: 4px; margin-bottom: 14px; }
@@ -72,7 +76,7 @@
         
         /* Flex Utils */
         .flex-between { display: flex; justify-content: space-between; align-items: center; }
-        .input-group { display: flex; align-items: center; gap: 6px; }
+        .input-group { display: flex; align-items: center; gap: 6px; justify-content: center; }
         
         /* Inputs */
         input[type="number"] {
@@ -102,8 +106,8 @@
     <div class="card warmup-box">
         <div class="warmup-title">⚡ Vorab-Schulterprogramm (2 Min)</div>
         <ul class="warmup-list">
-            <li>• <strong>Kettlebell Halos:</strong> 5x links, 5x rechts (6 kg / 10 kg)</li>
-            <li>• <strong>Aktives Hängen:</strong> 20–30 Sek an der Klimmzugstange</li>
+            <li>• <strong>Kettlebell Halos:</strong> 5x links, 5x rechts (6 kg)</li>
+            <li>• <strong>Aktives Hängen:</strong> 20–30 Sek an der Stange</li>
         </ul>
     </div>
 
@@ -111,26 +115,35 @@
     <div class="card timer-container">
         <div class="timer-display" id="timeDisplay">15:00</div>
         <div class="btn-group">
-            <button class="btn-primary" id="startBtn" onclick="toggleTimer()">Start</button>
+            <button class="btn-primary" id="startBtn" onclick="toggleTimer()">Workout Start</button>
             <button class="btn-secondary" onclick="resetTimer()">Reset</button>
+        </div>
+        
+        <!-- Rest Timer -->
+        <div class="rest-timer-box">
+            <div class="input-group" style="margin-bottom: 4px;">
+                <input type="number" id="restSeconds" value="60"> 
+                <span style="font-size:0.85rem; color:#94a3b8;">Sek. Pause zwischen Sätzen</span>
+            </div>
+            <button class="btn-rest" id="restBtn" onclick="toggleRestTimer()">Pausen-Timer starten</button>
         </div>
     </div>
 
     <!-- Workout Switcher -->
     <div class="tab-container">
-        <div class="tab active" id="tabA" onclick="switchDay('A')">Tag A: Rumpf & Beine</div>
-        <div class="tab" id="tabB" onclick="switchDay('B')">Tag B: Oberkörper</div>
+        <div class="tab active" id="tabA" onclick="switchDay('A')">Tag A: Beine & unterer Rücken</div>
+        <div class="tab" id="tabB" onclick="switchDay('B')">Tag B: Oberkörper & Bauch</div>
     </div>
 
     <!-- Exercises Container -->
     <div class="card">
-        <h2 id="workoutTitle">Tag A: Unterkörper & Rumpf</h2>
+        <h2 id="workoutTitle">Tag A: Unterkörper & Rücken</h2>
         <div id="exerciseList">
             <!-- Dynamic Content -->
         </div>
     </div>
 
-    <!-- Tracking History & PRs -->
+    <!-- Tracking History -->
     <div class="card">
         <div class="flex-between" style="margin-bottom: 8px;">
             <h2>Dein Trainings-Log</h2>
@@ -147,12 +160,16 @@
     <script>
         // App State
         let currentDay = 'A';
-        let timeLeft = 900; // 15 mins in seconds
+        let timeLeft = 900; 
         let timerInterval = null;
         
-        // Initial Exercise Weights (fallback to localStorage if available)
+        // Rest Timer State
+        let restTimeLeft = 0;
+        let restInterval = null;
+        
         let weights = JSON.parse(localStorage.getItem('papaFitWeights')) || {
             gobletSquat: 10,
+            deadlift: 10,
             swings: 10,
             rowing: 10
         };
@@ -161,14 +178,16 @@
 
         const exercisesData = {
             A: [
-                { id: 'gobletSquat', name: '1. Goblet Squat', desc: '3 Sätze à 10 Wdh. Aufrechter Oberkörper, Kettlebell vor der Brust halten.', selectable: true },
-                { id: 'swings', name: '2. Kettlebell Swings', desc: '4-5 Sätze à 15 Wdh. Explosive Hüftstreckung, Arme bleiben locker.', selectable: true },
-                { id: 'plank', name: '3. Plank (Unterarmstütz)', desc: '3 Sätze à maximale Haltezeit. Bauch und Po fest anspannen.', selectable: false }
+                { id: 'gobletSquat', name: '1. Goblet Squat', desc: '3 Sätze à 10 Wdh. Aufrechter Oberkörper.', selectable: true },
+                { id: 'deadlift', name: '2. Rumänisches Kreuzheben', desc: '3 Sätze à 10 Wdh. Knie leicht gebeugt, Hüfte nach hinten schieben. Super für den unteren Rücken!', selectable: true },
+                { id: 'swings', name: '3. Kettlebell Swings', desc: '4 Sätze à 15 Wdh. Explosive Hüftstreckung.', selectable: true },
+                { id: 'plank', name: '4. Plank (Unterarmstütz)', desc: '3 Sätze à maximale Haltezeit.', selectable: false }
             ],
             B: [
-                { id: 'pullup', name: '1. Cluster-Klimmzug', desc: '3-5 Sätze à 1 saubere Wdh. Ggf. gefolgt von langsamen Negativ-Wdh.', selectable: false },
-                { id: 'rowing', name: '2. Einarmiges Rudern', desc: '3 Sätze à 10 Wdh pro Seite. Ellbogen eng am Körper nach hinten führen.', selectable: true },
-                { id: 'pushup', name: '3. Erhöhte Liegestütze', desc: '3 Sätze à 8-12 Wdh. Hände auf Sofa/Tisch. Auf rechte Schulter achten!', selectable: false }
+                { id: 'pullup', name: '1. Cluster-Klimmzug', desc: '3-5 Sätze à 1 saubere Wdh. (oder negative Wdh.).', selectable: false },
+                { id: 'rowing', name: '2. Einarmiges Rudern', desc: '3 Sätze à 10 Wdh pro Seite. Ellbogen eng am Körper.', selectable: true },
+                { id: 'pushup', name: '3. Erhöhte Liegestütze', desc: '3 Sätze à 8-12 Wdh. Auf stabilem Tisch/Sofa.', selectable: false },
+                { id: 'deadbug', name: '4. Dead Bug (Käfer)', desc: '3 Sätze à 10 Wdh/Seite. Auf dem Rücken liegend, diagonal Arm/Bein absenken. Schulterschonend!', selectable: false }
             ]
         };
 
@@ -183,7 +202,7 @@
 
         function renderExercises() {
             const container = document.getElementById('exerciseList');
-            document.getElementById('workoutTitle').innerText = currentDay === 'A' ? 'Tag A: Unterkörper & Rumpf' : 'Tag B: Oberkörper';
+            document.getElementById('workoutTitle').innerText = currentDay === 'A' ? 'Tag A: Beine & unterer Rücken' : 'Tag B: Oberkörper & Bauch';
             
             let html = '';
             exercisesData[currentDay].forEach(ex => {
@@ -191,11 +210,11 @@
                     <div class="ex-header">
                         <span>${ex.name}</span>
                         ${ex.selectable ? `
-                            <div class="input-group">
+                            <div class="input-group" style="justify-content: flex-end;">
                                 <input type="number" value="${weights[ex.id]}" min="0" onchange="updateWeight('${ex.id}', this.value)">
                                 <span style="font-size:0.85rem; color:#38bdf8;">kg</span>
                             </div>
-                        ` : '<span class="weight-badge" style="color:#a855f7; background-color:#2e1065;">Body</span>'}
+                        ` : '<span class="weight-badge" style="color:#a855f7; background-color:#2e1065; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem;">Body</span>'}
                     </div>
                     <div class="ex-desc">${ex.desc}</div>
                 </div>`;
@@ -210,7 +229,7 @@
             renderExercises();
         }
 
-        // Timer Logic
+        // --- Main Timer Logic ---
         function updateTimerDisplay() {
             let min = Math.floor(timeLeft / 60);
             let sec = timeLeft % 60;
@@ -220,23 +239,21 @@
         function toggleTimer() {
             const startBtn = document.getElementById('startBtn');
             if (timerInterval) {
-                // Pause
                 clearInterval(timerInterval);
                 timerInterval = null;
-                startBtn.innerText = 'Start';
+                startBtn.innerText = 'Workout Start';
                 startBtn.style.backgroundColor = '#10b981';
             } else {
-                // Start
-                startBtn.innerText = 'Pause';
+                startBtn.innerText = 'Workout Pause';
                 startBtn.style.backgroundColor = '#f59e0b';
                 timerInterval = setInterval(() => {
                     if (timeLeft <= 0) {
                         clearInterval(timerInterval);
                         timerInterval = null;
-                        startBtn.innerText = 'Start';
+                        startBtn.innerText = 'Workout Start';
                         startBtn.style.backgroundColor = '#10b981';
-                        playAlarm();
-                        alert('Hervorragend! Die 15 Minuten sind um. Zeit fürs Baby!');
+                        playAlarm(3);
+                        alert('Hervorragend! Die 15 Minuten sind um.');
                         return;
                     }
                     timeLeft--;
@@ -251,15 +268,47 @@
             timeLeft = 900;
             updateTimerDisplay();
             const startBtn = document.getElementById('startBtn');
-            startBtn.innerText = 'Start';
+            startBtn.innerText = 'Workout Start';
             startBtn.style.backgroundColor = '#10b981';
         }
 
-        // Audio Alert via Web Audio API (No files needed)
-        function playAlarm() {
+        // --- Rest Timer Logic ---
+        function toggleRestTimer() {
+            const restBtn = document.getElementById('restBtn');
+            if (restInterval) {
+                // Manually stop the rest timer
+                clearInterval(restInterval);
+                restInterval = null;
+                restBtn.innerText = 'Pausen-Timer starten';
+                restBtn.style.backgroundColor = '#3b82f6';
+            } else {
+                // Start rest timer
+                const inputSec = parseInt(document.getElementById('restSeconds').value);
+                restTimeLeft = isNaN(inputSec) ? 60 : inputSec;
+                
+                restBtn.style.backgroundColor = '#f59e0b';
+                restBtn.innerText = `Pause: ${restTimeLeft}s verbleibend`;
+                
+                restInterval = setInterval(() => {
+                    restTimeLeft--;
+                    if (restTimeLeft <= 0) {
+                        clearInterval(restInterval);
+                        restInterval = null;
+                        restBtn.innerText = 'Satz starten! (Klick = Neue Pause)';
+                        restBtn.style.backgroundColor = '#10b981';
+                        playAlarm(1); // Short single beep
+                        return;
+                    }
+                    restBtn.innerText = `Pause: ${restTimeLeft}s verbleibend`;
+                }, 1000);
+            }
+        }
+
+        // --- Audio Alert ---
+        function playAlarm(beeps) {
             try {
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                for (let i = 0; i < 3; i++) {
+                for (let i = 0; i < beeps; i++) {
                     setTimeout(() => {
                         const osc = ctx.createOscillator();
                         const gain = ctx.createGain();
@@ -276,7 +325,7 @@
             } catch(e) { console.log(e); }
         }
 
-        // History Log Logic
+        // --- History Log Logic ---
         function renderHistory() {
             const container = document.getElementById('historyLog');
             if (trainingHistory.length === 0) {
@@ -296,10 +345,10 @@
         function logCurrentWorkout() {
             const today = new Date();
             const dateStr = `${today.getDate().toString().padStart(2, '0')}.${(today.getMonth() + 1).toString().padStart(2, '0')}.${today.getFullYear().toString().substring(2)}`;
-            const workoutName = currentDay === 'A' ? 'Tag A (Beine/Rumpf)' : 'Tag B (Oberkörper)';
+            const workoutName = currentDay === 'A' ? 'Tag A (Beine/Rücken)' : 'Tag B (Oberkörper/Bauch)';
             
             trainingHistory.push({ date: dateStr, type: workoutName });
-            if (trainingHistory.length > 20) trainingHistory.shift(); // Limit to last 20
+            if (trainingHistory.length > 20) trainingHistory.shift(); 
             localStorage.setItem('papaFitHistory', JSON.stringify(trainingHistory));
             renderHistory();
         }
@@ -312,16 +361,12 @@
             }
         }
 
-        // Service Worker Registration for PWA capability
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js')
-                    .then(reg => console.log('Service Worker registriert.', reg.scope))
-                    .catch(err => console.log('Service Worker Registrierung fehlgeschlagen:', err));
+                navigator.serviceWorker.register('sw.js').catch(err => console.log('SW fehlgeschlagen:', err));
             });
         }
 
-        // Init App
         renderExercises();
         renderHistory();
     </script>
