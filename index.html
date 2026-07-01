@@ -107,7 +107,6 @@
     <h1>PapaFit</h1>
     <div class="subtitle">Satz für Satz abhaken</div>
 
-    <!-- Warmup Alert -->
     <div class="card warmup-box">
         <div class="warmup-title">⚡ Vorab-Schulterprogramm</div>
         <ul class="warmup-list">
@@ -116,7 +115,6 @@
         </ul>
     </div>
 
-    <!-- Rest Timer -->
     <div class="card rest-timer-box">
         <div class="input-group" style="margin-bottom: 4px;">
             <input type="number" id="restSeconds" value="60"> 
@@ -125,22 +123,18 @@
         <button class="btn-rest" id="restBtn" onclick="toggleRestTimer()">Pausen-Timer starten</button>
     </div>
 
-    <!-- Workout Switcher -->
     <div class="tab-container">
         <div class="tab active" id="tabA" onclick="switchDay('A')">Tag A: Beine & Rücken</div>
         <div class="tab" id="tabB" onclick="switchDay('B')">Tag B: Oberkörper & Bauch</div>
     </div>
 
-    <!-- Exercises Container -->
     <div class="card">
         <h2 id="workoutTitle">Tag A: Unterkörper & Rücken</h2>
         <div id="exerciseList">
-            <!-- Dynamic Content -->
-        </div>
+            </div>
         <button class="btn-primary" onclick="logCurrentWorkout()">✅ Workout abschließen & speichern</button>
     </div>
 
-    <!-- Tracking History -->
     <div class="card">
         <div class="flex-between" style="margin-bottom: 8px;">
             <h2>Dein Trainings-Log</h2>
@@ -170,19 +164,19 @@
 
         let trainingHistory = JSON.parse(localStorage.getItem('papaFitHistory')) || [];
 
-        // Hinzugefügt: Die Anzahl der Sätze ('sets') als eigene Eigenschaft
+        // Hinzugefügt: "reps" (Wiederholungen) als klare Eigenschaft für jedes Element
         const exercisesData = {
             A: [
-                { id: 'gobletSquat', name: 'Goblet Squat', sets: 3, desc: 'Aufrechter Oberkörper.', selectable: true },
-                { id: 'deadlift', name: 'Rumänisches Kreuzheben', sets: 3, desc: 'Knie leicht gebeugt, Hüfte nach hinten schieben.', selectable: true },
-                { id: 'swings', name: 'Kettlebell Swings', sets: 4, desc: 'Explosive Hüftstreckung.', selectable: true },
-                { id: 'plank', name: 'Plank (Unterarmstütz)', sets: 3, desc: 'Maximale Haltezeit.', selectable: false }
+                { id: 'gobletSquat', name: 'Goblet Squat', sets: 3, reps: '10', desc: 'Aufrechter Oberkörper.', selectable: true },
+                { id: 'deadlift', name: 'Rumänisches Kreuzheben', sets: 3, reps: '10', desc: 'Knie leicht gebeugt, Hüfte nach hinten schieben.', selectable: true },
+                { id: 'swings', name: 'Kettlebell Swings', sets: 4, reps: '15', desc: 'Explosive Hüftstreckung.', selectable: true },
+                { id: 'plank', name: 'Plank (Unterarmstütz)', sets: 3, reps: 'Max Zeit', desc: 'Gesäß und Bauch fest anspannen.', selectable: false }
             ],
             B: [
-                { id: 'pullup', name: 'Cluster-Klimmzug', sets: 4, desc: '1 saubere Wdh. (oder negative Wdh.).', selectable: false },
-                { id: 'rowing', name: 'Einarmiges Rudern', sets: 3, desc: '10 Wdh pro Seite. Ellbogen eng am Körper.', selectable: true },
-                { id: 'pushup', name: 'Erhöhte Liegestütze', sets: 3, desc: '8-12 Wdh. Auf stabilem Tisch/Sofa.', selectable: false },
-                { id: 'deadbug', name: 'Dead Bug (Käfer)', sets: 3, desc: '10 Wdh pro Seite. Diagonal Arm/Bein absenken.', selectable: false }
+                { id: 'pullup', name: 'Cluster-Klimmzug', sets: 4, reps: '1-2', desc: 'Saubere Ausführung oder negative Wdh.', selectable: false },
+                { id: 'rowing', name: 'Einarmiges Rudern', sets: 3, reps: '10', desc: 'Pro Seite. Ellbogen eng am Körper.', selectable: true },
+                { id: 'pushup', name: 'Erhöhte Liegestütze', sets: 3, reps: '8-12', desc: 'Auf stabilem Tisch/Sofa.', selectable: false },
+                { id: 'deadbug', name: 'Dead Bug (Käfer)', sets: 3, reps: '10', desc: 'Pro Seite. Diagonal Arm/Bein absenken.', selectable: false }
             ]
         };
 
@@ -202,13 +196,13 @@
             let html = '';
             exercisesData[currentDay].forEach((ex, index) => {
                 
-                // Generiere die Checkboxen basierend auf der Anzahl der Sätze
+                // Hier wurde ex.reps in das Label eingefügt
                 let checkboxesHtml = '';
                 for(let i = 1; i <= ex.sets; i++) {
                     checkboxesHtml += `
                         <div class="set-box">
                             <input type="checkbox" id="cb_${ex.id}_${i}" class="workout-cb">
-                            <label for="cb_${ex.id}_${i}">Satz ${i}</label>
+                            <label for="cb_${ex.id}_${i}">Satz ${i} (${ex.reps} Wdh.)</label>
                         </div>
                     `;
                 }
